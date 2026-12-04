@@ -83,7 +83,9 @@ export const getProjectAnalyticsService = async (
     );
   }
 
-  const currentDate = new Date();
+  // Due dates are stored as the start of the day, so a task is overdue
+  // once its whole due day has passed (same rule as reminderService).
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   const taskAnalytics = await TaskModel.aggregate([
     {
@@ -97,7 +99,7 @@ export const getProjectAnalyticsService = async (
         overdueTasks: [
           {
             $match: {
-              dueDate: { $lt: currentDate },
+              dueDate: { $lte: dayAgo },
               status: {
                 $ne: TaskStatusEnum.DONE,
               },
