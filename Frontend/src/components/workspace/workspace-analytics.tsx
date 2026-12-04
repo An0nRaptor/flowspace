@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import AnalyticsCard from "./common/analytics-card";
+import WorkspaceCharts from "./workspace-charts";
 import useWorkspaceId from "@/hooks/use-workspace-id";
 import { getWorkspaceAnalyticsQueryFn } from "@/lib/api";
 
@@ -34,16 +35,19 @@ const WorkspaceAnalytics = () => {
   ];
 
   return (
-    <div className="grid gap-4 md:gap-5 lg:grid-cols-2 xl:grid-cols-3">
-      {workspaceList?.map((v) => (
-        <AnalyticsCard
-          key={v.id}
-          isLoading={isPending}
-          title={v.title}
-          value={v.value}
-        />
-      ))}
-    </div>
+    <>
+      <div className="grid gap-4 md:gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        {workspaceList?.map((v) => (
+          <AnalyticsCard
+            key={v.id}
+            isLoading={isPending}
+            title={v.title}
+            value={v.value}
+          />
+        ))}
+      </div>
+      <WorkspaceCharts analytics={analytics} isLoading={isPending} />
+    </>
   );
 };
 

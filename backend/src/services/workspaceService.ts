@@ -124,10 +124,58 @@ export const getWorkspaceAnalyticsService = async (workspaceId: string) => {
     status: TaskStatusEnum.DONE,
   });
 
+  // Breakdowns for the dashboard charts, in one pass over the tasks.
+  const [facets] = await TaskModel.aggregate([
+    { $match: { workspace: new mongoose.Types.ObjectId(workspaceId) } },
+    {
+      $facet: {
+        byStatus: [{ $group: { _id: "$status", count: { $sum: 1 } } }],
+        byPriority: [{ $group: { _id: "$priority", count: { $sum: 1 } } }],
+        byProject: [
+          {
+            $group: {
+              _id: "$project",
+              total: { $sum: 1 },
+              done: {
+                $sum: {
+                  $cond: [{ $eq: ["$status", TaskStatusEnum.DONE] }, 1, 0],
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
+  ]);
+
+  const projects = await ProjectModel.find({ workspace: workspaceId })
+    .select("_id name emoji")
+    .sort({ createdAt: 1, _id: 1 })
+    .lean();
+  const projectCounts = new Map<string, { total: number; done: number }>(
+    (facets?.byProject || []).map(
+      (p: { _id: mongoose.Types.ObjectId; total: number; done: number }) => [
+        String(p._id),
+        { total: p.total, done: p.done },
+      ]
+    )
+  );
+  const toCounts = (rows: { _id: string; count: number }[] = []) =>
+    Object.fromEntries(rows.map((row) => [row._id, row.count]));
+
   const analytics = {
     totalTasks,
     overdueTasks,
     completedTasks,
+    byStatus: toCounts(facets?.byStatus),
+    byPriority: toCounts(facets?.byPriority),
+    byProject: projects.map((project) => ({
+      _id: project._id,
+      name: project.name,
+      emoji: project.emoji,
+      total: projectCounts.get(String(project._id))?.total || 0,
+      done: projectCounts.get(String(project._id))?.done || 0,
+    })),
   };
 
   return { analytics };

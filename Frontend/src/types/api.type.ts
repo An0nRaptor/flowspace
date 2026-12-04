@@ -131,6 +131,16 @@ export type AnalyticsResponseType = {
     totalTasks: number;
     overdueTasks: number;
     completedTasks: number;
+    // Workspace analytics only (dashboard charts).
+    byStatus?: Partial<Record<TaskStatusEnumType, number>>;
+    byPriority?: Partial<Record<TaskPriorityEnumType, number>>;
+    byProject?: {
+      _id: string;
+      name: string;
+      emoji: string;
+      total: number;
+      done: number;
+    }[];
   };
 };
 

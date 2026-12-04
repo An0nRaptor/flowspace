@@ -49,6 +49,13 @@ export const registerMutationFn = async (data: registerType) => {
   return response.data;
 };
 
+// The free Render server sleeps after 15 idle minutes and takes up to a
+// minute to start, so the login page pings it as soon as it opens.
+export const wakeServerQueryFn = async (): Promise<{ message: string }> => {
+  const response = await API.get(`/health`, { timeout: 90000 });
+  return response.data;
+};
+
 export const demoLoginMutationFn = async (): Promise<LoginResponseType> => {
   // Building the sample workspace can take a few seconds on a cold server.
   const response = await API.post("/auth/demo", undefined, {

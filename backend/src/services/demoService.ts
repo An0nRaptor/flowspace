@@ -67,7 +67,7 @@ export const createDemoAccountService = async () => {
     { userId: sara.userId, workspaceId: ws, role: memberRole._id },
   ]);
 
-  const [website] = await ProjectModel.create([
+  const [website, mobile, design] = await ProjectModel.create([
     {
       emoji: "🚀",
       name: "Website Relaunch",
@@ -115,7 +115,11 @@ export const createDemoAccountService = async () => {
     sara: sara.userId,
   };
 
+  const projects = { website, mobile, design };
+
+  // Tasks without a `project` belong to Website Relaunch.
   const taskSeeds: {
+    project?: keyof typeof projects;
     title: string;
     status: string;
     priority: string;
@@ -233,6 +237,143 @@ export const createDemoAccountService = async () => {
       labels: [],
       checklist: [],
     },
+    // Mobile App
+    {
+      project: "mobile",
+      title: "Push notification permissions",
+      status: "BACKLOG",
+      priority: "MEDIUM",
+      who: null,
+      due: 14,
+      labels: ["Feature"],
+      checklist: [],
+    },
+    {
+      project: "mobile",
+      title: "Offline mode for task list",
+      status: "TODO",
+      priority: "HIGH",
+      who: "alex",
+      due: 8,
+      labels: ["Feature", "Backend"],
+      checklist: [
+        ["Cache last sync", false],
+        ["Queue edits", false],
+        ["Conflict handling", false],
+      ],
+    },
+    {
+      project: "mobile",
+      title: "Crash on Android 12 when uploading a photo",
+      status: "IN_PROGRESS",
+      priority: "HIGH",
+      who: "alex",
+      due: -3,
+      labels: ["Bug", "Urgent"],
+      checklist: [
+        ["Reproduce on device", true],
+        ["Find root cause", false],
+      ],
+    },
+    {
+      project: "mobile",
+      title: "Biometric login",
+      status: "IN_REVIEW",
+      priority: "MEDIUM",
+      who: "you",
+      due: 2,
+      labels: ["Feature"],
+      checklist: [
+        ["Face ID", true],
+        ["Fingerprint", true],
+        ["Fallback to PIN", true],
+      ],
+    },
+    {
+      project: "mobile",
+      title: "App store screenshots",
+      status: "DONE",
+      priority: "LOW",
+      who: "sara",
+      due: -4,
+      labels: ["Design"],
+      checklist: [],
+    },
+    {
+      project: "mobile",
+      title: "Onboarding flow",
+      status: "DONE",
+      priority: "HIGH",
+      who: "priya",
+      due: -6,
+      labels: ["Design", "Feature"],
+      checklist: [
+        ["Welcome screens", true],
+        ["Permissions step", true],
+      ],
+    },
+    // Design System
+    {
+      project: "design",
+      title: "Audit colour contrast (WCAG AA)",
+      status: "TODO",
+      priority: "HIGH",
+      who: "sara",
+      due: 4,
+      labels: ["Design"],
+      checklist: [
+        ["Buttons", true],
+        ["Text on surfaces", false],
+        ["Charts", false],
+      ],
+    },
+    {
+      project: "design",
+      title: "Date picker component",
+      status: "IN_PROGRESS",
+      priority: "MEDIUM",
+      who: "priya",
+      due: 6,
+      labels: ["Feature"],
+      checklist: [
+        ["Keyboard support", true],
+        ["Range selection", false],
+      ],
+    },
+    {
+      project: "design",
+      title: "Document spacing tokens",
+      status: "BACKLOG",
+      priority: "LOW",
+      who: null,
+      due: null,
+      labels: [],
+      checklist: [],
+    },
+    {
+      project: "design",
+      title: "Button and input components",
+      status: "DONE",
+      priority: "HIGH",
+      who: "priya",
+      due: -5,
+      labels: ["Design"],
+      checklist: [
+        ["Variants", true],
+        ["States", true],
+        ["Docs", true],
+      ],
+    },
+    {
+      project: "design",
+      title: "Dark theme tokens",
+      status: "DONE",
+      priority: "MEDIUM",
+      who: "sara",
+      due: -3,
+      labels: ["Design"],
+      checklist: [],
+    },
   ];
 
   const tasks: TaskDocument[] = [];
@@ -250,7 +391,7 @@ export const createDemoAccountService = async () => {
         text,
         completed,
       })),
-      project: website._id,
+      project: projects[seed.project ?? "website"]._id,
       workspace: ws,
       createdBy: owner.userId,
       // The visitor shouldn't get reminder emails for sample tasks.
@@ -263,8 +404,42 @@ export const createDemoAccountService = async () => {
   const byTitle = (title: string) => tasks.find((t) => t.title === title)!;
   const loginBug = byTitle("Fix login redirect loop");
   const signUp = byTitle("Sign-up form validation");
+  const crash = byTitle("Crash on Android 12 when uploading a photo");
+  const pricing = byTitle("Pricing page");
+  const contrast = byTitle("Audit colour contrast (WCAG AA)");
 
   await CommentModel.create([
+    {
+      content:
+        "Only happens with photos over 8 MB. Looks like we decode the full bitmap in memory.",
+      task: crash._id,
+      workspace: ws,
+      author: alex.userId,
+      mentions: [],
+    },
+    {
+      content:
+        "@Demo User this one is past its due date, can we pair on it tomorrow?",
+      task: crash._id,
+      workspace: ws,
+      author: priya.userId,
+      mentions: [owner.userId],
+    },
+    {
+      content: "Copy is final. Waiting on the payment link from finance.",
+      task: pricing._id,
+      workspace: ws,
+      author: priya.userId,
+      mentions: [],
+    },
+    {
+      content:
+        "Muted text on the grey surface is 3.9:1, so it needs to go one step darker.",
+      task: contrast._id,
+      workspace: ws,
+      author: sara.userId,
+      mentions: [],
+    },
     {
       content:
         "@Demo User I can reproduce it on Safari only. Could you take a look?",
@@ -292,6 +467,33 @@ export const createDemoAccountService = async () => {
       project: website._id,
       actor: owner.userId,
       createdAt: minutesAgo(180),
+    },
+    {
+      action: ActivityActionEnum.TASK_MOVED,
+      message: `moved "Onboarding flow" from In Review to Done`,
+      workspace: ws,
+      project: mobile._id,
+      task: byTitle("Onboarding flow")._id,
+      actor: priya.userId,
+      createdAt: minutesAgo(150),
+    },
+    {
+      action: ActivityActionEnum.COMMENT_ADDED,
+      message: `commented on "${crash.title}"`,
+      workspace: ws,
+      project: mobile._id,
+      task: crash._id,
+      actor: priya.userId,
+      createdAt: minutesAgo(45),
+    },
+    {
+      action: ActivityActionEnum.COMMENT_ADDED,
+      message: `commented on "${contrast.title}"`,
+      workspace: ws,
+      project: design._id,
+      task: contrast._id,
+      actor: sara.userId,
+      createdAt: minutesAgo(20),
     },
     {
       action: ActivityActionEnum.TASK_ASSIGNED,
@@ -332,6 +534,16 @@ export const createDemoAccountService = async () => {
   ]);
 
   await NotificationModel.insertMany([
+    {
+      type: NotificationTypeEnum.MENTION,
+      message: `mentioned you in "${crash.title}"`,
+      user: owner.userId,
+      actor: priya.userId,
+      workspace: ws,
+      project: mobile._id,
+      task: crash._id,
+      createdAt: minutesAgo(45),
+    },
     {
       type: NotificationTypeEnum.ASSIGNED,
       message: `assigned you to "${loginBug.title}"`,

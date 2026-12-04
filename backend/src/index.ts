@@ -70,6 +70,17 @@ app.get(
   })
 );
 
+// Public ping under the API path (Netlify only proxies /api), so the login
+// page can wake the free Render server before a visitor clicks anything.
+app.get(
+  `${BASE_PATH}/health`,
+  asyncHandler(async (req: Request, res: Response) => {
+    res.status(HTTPSTATUS.OK).json({
+      message: "ok",
+    });
+  })
+);
+
 app.use(`${BASE_PATH}/auth`, authRoutes);
 app.use(`${BASE_PATH}/user`, isAuthenticated, userRoutes);
 app.use(`${BASE_PATH}/workspace`, isAuthenticated, workspaceRoutes);
