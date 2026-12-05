@@ -1,6 +1,19 @@
+import { execSync } from "child_process";
 import path from "path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+
+// Tags each build for Pulse (index.html), so its charts can mark deploys.
+// Netlify's own builds set COMMIT_REF; local builds ask git.
+process.env.VITE_RELEASE ||= (() => {
+  try {
+    return (
+      process.env.COMMIT_REF || execSync("git rev-parse HEAD").toString().trim()
+    ).slice(0, 7);
+  } catch {
+    return "dev";
+  }
+})();
 
 // https://vite.dev/config/
 export default defineConfig({
